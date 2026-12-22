@@ -4,6 +4,7 @@ import DisplayVersion from '@antfu/design/components/Display/DisplayVersion.vue'
 import { computed } from 'vue'
 import { getDeprecatedInfo, getVulnerability } from '../../state/payload'
 import DisplayPackageName from './PackageName.vue'
+import DisplaySideEffectsBadge from './SideEffectsBadge.vue'
 import DisplaySupplyChainBadge from './SupplyChainBadge.vue'
 
 const props = defineProps<{
@@ -11,6 +12,7 @@ const props = defineProps<{
   versionSize?: 'small' | 'normal'
   versionPrefix?: string
   showSupplyChain?: boolean
+  showSideEffects?: boolean
 }>()
 
 const deprecation = computed(() => getDeprecatedInfo(props.pkg))
@@ -49,6 +51,7 @@ const vulnerability = computed(() => getVulnerability(props.pkg))
       }"
     />
     <DisplaySupplyChainBadge v-if="showSupplyChain" :pkg="props.pkg" class="ml-1 translate-y--0.1em" />
+    <DisplaySideEffectsBadge v-if="showSideEffects" :pkg="props.pkg" class="ml-1 translate-y--0.1em" />
     <slot />
   </span>
 </template>

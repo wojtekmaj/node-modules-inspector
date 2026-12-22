@@ -238,6 +238,33 @@ export interface ParsedRepository {
   org?: string
 }
 
+/**
+ * Normalize the `sideEffects` field from package.json.
+ * - `false` or empty array `[]` -> `false` (side-effect-free)
+ * - `true` -> `true`
+ * - non-empty array of file globs -> trimmed, deduplicated `string[]`
+ * - omitted or invalid -> `undefined`
+ */
+export function normalizePkgSideEffects(json: PackageJson): boolean | string[] | undefined {
+  const raw = (json as Record<string, unknown>).sideEffects
+  if (typeof raw === 'boolean')
+    return raw
+  if (Array.isArray(raw)) {
+    if (raw.length === 0)
+      return false
+    const seen = new Set<string>()
+    for (const item of raw) {
+      if (typeof item !== 'string')
+        continue
+      const trimmed = item.trim()
+      if (trimmed)
+        seen.add(trimmed)
+    }
+    return seen.size > 0 ? [...seen] : undefined
+  }
+  return undefined
+}
+
 export function normalizePkgRepository(json: PackageJson): ParsedRepository | undefined {
   if (!json.repository && !json.bugs)
     return undefined

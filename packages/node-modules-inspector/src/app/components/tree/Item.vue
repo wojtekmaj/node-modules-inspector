@@ -29,7 +29,7 @@ withDefaults(
     <slot name="before" />
     <DisplayModuleType v-if="showModuleType" :pkg />
     <DisplaySourceTypeBadge v-if="showSourceType" :pkg />
-    <DisplayPackageSpec :pkg show-supply-chain />
+    <DisplayPackageSpec :pkg show-supply-chain show-side-effects />
     <slot name="after" />
   </button>
 </template>

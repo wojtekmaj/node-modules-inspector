@@ -1,6 +1,6 @@
 import type { PackageJson } from 'pkg-types'
 import { describe, expect, it } from 'vitest'
-import { normalizePkgAuthors, normalizePkgLicense, parseAuthor } from './package-json'
+import { normalizePkgAuthors, normalizePkgLicense, normalizePkgSideEffects, parseAuthor } from './package-json'
 
 describe('normalize', () => {
   describe('normalizePkgLicense', () => {
@@ -168,6 +168,34 @@ describe('normalize', () => {
     })
     it('returns undefined when no authors and no repository', () => {
       expect(normalizePkgAuthors({} as PackageJson)).toBeUndefined()
+    })
+  })
+
+  describe('normalizePkgSideEffects', () => {
+    it('returns undefined when sideEffects is omitted', () => {
+      expect(normalizePkgSideEffects({} as PackageJson)).toBeUndefined()
+    })
+    it('preserves boolean values', () => {
+      expect(normalizePkgSideEffects({ sideEffects: false } as unknown as PackageJson)).toBe(false)
+      expect(normalizePkgSideEffects({ sideEffects: true } as unknown as PackageJson)).toBe(true)
+    })
+    it('normalizes an empty array to false', () => {
+      expect(normalizePkgSideEffects({ sideEffects: [] } as unknown as PackageJson)).toBe(false)
+    })
+    it('trims, filters, and deduplicates file pattern arrays', () => {
+      expect(normalizePkgSideEffects({
+        sideEffects: [' *.css ', './polyfill.js', '*.css', '', '   ', 123, null],
+      } as unknown as PackageJson)).toEqual(['*.css', './polyfill.js'])
+    })
+    it('returns undefined for arrays with only invalid or blank entries', () => {
+      expect(normalizePkgSideEffects({ sideEffects: ['', '   '] } as unknown as PackageJson)).toBeUndefined()
+      expect(normalizePkgSideEffects({ sideEffects: [123, null, {}] } as unknown as PackageJson)).toBeUndefined()
+    })
+    it('returns undefined for invalid non-boolean non-array values', () => {
+      expect(normalizePkgSideEffects({ sideEffects: 'false' } as unknown as PackageJson)).toBeUndefined()
+      expect(normalizePkgSideEffects({ sideEffects: 1 } as unknown as PackageJson)).toBeUndefined()
+      expect(normalizePkgSideEffects({ sideEffects: null } as unknown as PackageJson)).toBeUndefined()
+      expect(normalizePkgSideEffects({ sideEffects: {} } as unknown as PackageJson)).toBeUndefined()
     })
   })
 })
