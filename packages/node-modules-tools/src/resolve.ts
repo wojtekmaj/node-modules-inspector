@@ -54,8 +54,8 @@ export async function resolvePackage(
   if (_pkg.resolved)
     return _pkg
 
-  const path = join(pkg.filepath, 'package.json')
-  if (existsSync(path)) {
+  const path = pkg.filepath ? join(pkg.filepath, 'package.json') : ''
+  if (path && existsSync(path)) {
     // In cases like optional dependencies, the package might not be installed.
     const content = await readFile(path, 'utf-8')
     const json = JSON.parse(stripBomTag(content)) as PackageJson

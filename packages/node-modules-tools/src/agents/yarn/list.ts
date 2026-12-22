@@ -1,21 +1,18 @@
 import type { ListPackageDependenciesOptions, ListPackageDependenciesRawResult, PackageNodeRaw } from '../../types'
 import fs from 'node:fs'
 import { load as yamlLoad } from 'js-yaml'
+import pLimit from 'p-limit'
 import { dirname, join, relative, resolve } from 'pathe'
 import { x } from 'tinyexec'
 import { CLUSTER_DEP_DEV, CLUSTER_DEP_OPTIONAL, CLUSTER_DEP_PROD } from '../../constants'
 
-type PackageVersion = string
-
-type BerryLocator = `${string}@${string}`
-
-interface BerryPackageNode {
-  value: BerryLocator
+interface YarnPackageNode {
+  value: string
   children: {
-    Version: PackageVersion
+    Version: string
     Dependencies?: {
-      descriptor: BerryLocator
-      locator: BerryLocator
+      descriptor: string
+      locator: string
     }[]
   }
 }
@@ -57,14 +54,59 @@ function normalizeLocator(locator: string) {
       reference = reference.slice(hash + 1)
   }
 
+  if (
+    reference.startsWith('patch:')
+    || reference.startsWith('portal:')
+    || reference.startsWith('file:')
+    || reference.startsWith('link:')
+  ) {
+    const metaIndex = reference.indexOf('::')
+    if (metaIndex >= 0)
+      reference = reference.slice(0, metaIndex)
+  }
+
   if (reference.startsWith('npm:'))
     reference = reference.slice(4)
 
   return `${name}@${reference}`
 }
 
+function unwrapPatchLocator(locator: string): string | undefined {
+  const { reference } = getLocatorParts(locator)
+  if (!reference.startsWith('patch:'))
+    return undefined
+  const hashIndex = reference.indexOf('#')
+  const encoded = hashIndex >= 0 ? reference.slice(6, hashIndex) : reference.slice(6)
+  try {
+    return normalizeLocator(decodeURIComponent(encoded))
+  }
+  catch {
+    return undefined
+  }
+}
+
+function lookupLocator<T>(map: Map<string, T>, locator: string): T | undefined {
+  const direct = map.get(locator)
+  if (direct !== undefined)
+    return direct
+  const unpatched = unwrapPatchLocator(locator)
+  return unpatched ? map.get(unpatched) : undefined
+}
+
 function isWorkspaceLocator(locator: string) {
   return getLocatorParts(locator).reference.startsWith('workspace:')
+}
+
+async function getYarnVersion(options: ListPackageDependenciesOptions) {
+  try {
+    const raw = await x('yarn', ['--version'], { throwOnError: true, nodeOptions: { cwd: options.cwd } })
+    return raw.stdout.trim()
+  }
+  catch (err) {
+    console.error('Failed to get yarn version')
+    console.error(err)
+    return undefined
+  }
 }
 
 async function getNodeLinker(options: ListPackageDependenciesOptions) {
@@ -91,35 +133,18 @@ function resolveRoot(cwd: string) {
   throw new Error('Could not find Yarn\'s node_modules installation state. Run `yarn install` and try again.')
 }
 
-async function getBerryVersion(options: ListPackageDependenciesOptions) {
-  try {
-    const raw = await x('yarn', ['--version'], { throwOnError: true, nodeOptions: { cwd: options.cwd } })
-    return raw.stdout.trim()
-  }
-  catch (err) {
-    console.error('Failed to get yarn version')
-    console.error(err)
-    return undefined
-  }
-}
-
-async function getDependenciesList(options: ListPackageDependenciesOptions): Promise<BerryPackageNode[]> {
+async function getDependenciesList(options: ListPackageDependenciesOptions): Promise<YarnPackageNode[]> {
   const args = ['info']
   if (options.monorepo)
     args.push('--all')
   args.push('--recursive', '--json')
 
   const raw = await x('yarn', args, { throwOnError: true, nodeOptions: { cwd: options.cwd } })
-  const json = raw.stdout
+  return raw.stdout
     .trim()
     .split('\n')
     .filter(Boolean)
-    .map(line => JSON.parse(line))
-
-  if (!Array.isArray(json))
-    throw new Error(`Failed to parse \`yarn info\` output, expected an array but got: ${String(json)}`)
-
-  return json
+    .map(line => JSON.parse(line) as YarnPackageNode)
 }
 
 async function readInstallLocations(root: string) {
@@ -130,30 +155,45 @@ async function readInstallLocations(root: string) {
   if (!state || typeof state !== 'object')
     throw new Error(`Failed to parse Yarn installation state at ${statePath}`)
 
-  const locations = new Map<string, string>()
+  const locations = new Map<string, string[]>()
   for (const [locator, entry] of Object.entries(state)) {
     if (locator === '__metadata' || !Array.isArray(entry?.locations))
       continue
 
-    const filepath = entry.locations
-      .map(location => join(root, location))
-      .sort((a, b) => a.length - b.length)[0]
-    if (!filepath)
-      continue
-
     const normalized = normalizeLocator(locator)
-    const current = locations.get(normalized)
-    if (!current || filepath.length < current.length)
-      locations.set(normalized, filepath)
+    const existing = locations.get(normalized) ?? []
+    for (const location of entry.locations) {
+      const filepath = join(root, location)
+      if (!existing.includes(filepath))
+        existing.push(filepath)
+    }
+    if (existing.length) {
+      existing.sort((a, b) => a.length - b.length)
+      locations.set(normalized, existing)
+    }
   }
 
   return locations
 }
 
-async function readPackageManifest(filepath: string | undefined): Promise<PackageManifest | undefined> {
-  if (!filepath)
-    return undefined
+function resolveInstallFilepath(
+  installLocations: Map<string, string[]>,
+  locator: string,
+  aliasName?: string,
+): string {
+  const candidates = lookupLocator(installLocations, locator)
+  if (!candidates?.length)
+    return ''
+  if (aliasName) {
+    const suffix = `/node_modules/${aliasName}`
+    const match = candidates.find(p => p.endsWith(suffix))
+    if (match)
+      return match
+  }
+  return candidates[0]!
+}
 
+async function readPackageManifest(filepath: string): Promise<PackageManifest | undefined> {
   try {
     const raw = await fs.promises.readFile(join(filepath, 'package.json'), 'utf8')
     return JSON.parse(raw) as PackageManifest
@@ -186,6 +226,16 @@ function getDependencyClusters(
 export async function listPackageDependencies(
   options: ListPackageDependenciesOptions,
 ): Promise<ListPackageDependenciesRawResult> {
+  const packageManagerVersion = await getYarnVersion(options)
+  if (packageManagerVersion) {
+    const major = Number.parseInt(packageManagerVersion.split('.')[0] || '', 10)
+    if (!Number.isNaN(major) && major < 2) {
+      throw new Error(
+        `Yarn Classic (v${packageManagerVersion}) is not supported. Node Modules Inspector requires Yarn Berry (v2+) with \`nodeLinker: node-modules\`.`,
+      )
+    }
+  }
+
   const nodeLinker = await getNodeLinker(options)
   if (nodeLinker !== 'node-modules') {
     throw new Error(
@@ -194,35 +244,38 @@ export async function listPackageDependencies(
   }
 
   const root = resolveRoot(options.cwd)
-  const [list, packageManagerVersion, installLocations] = await Promise.all([
+  const [list, installLocations] = await Promise.all([
     getDependenciesList(options),
-    getBerryVersion(options),
     readInstallLocations(root),
   ])
 
-  const itemsByLocator = new Map<string, BerryPackageNode>()
+  const itemsByLocator = new Map<string, YarnPackageNode>()
   for (const item of list)
     itemsByLocator.set(normalizeLocator(item.value), item)
 
+  const limit = pLimit(10)
   const manifestsByFilepath = new Map<string, PackageManifest | undefined>()
-  await Promise.all(Array.from(new Set(installLocations.values())).map(async (filepath) => {
-    manifestsByFilepath.set(filepath, await readPackageManifest(filepath))
-  }))
+  const uniqueFilepaths = new Set<string>()
+  for (const paths of installLocations.values()) {
+    for (const filepath of paths)
+      uniqueFilepaths.add(filepath)
+  }
+  await Promise.all(Array.from(uniqueFilepaths, filepath =>
+    limit(async () => {
+      manifestsByFilepath.set(filepath, await readPackageManifest(filepath))
+    })))
 
   const packages = new Map<string, PackageNodeRaw>()
-  const normalizedItems = new WeakMap<BerryPackageNode, PackageNodeRaw>()
 
-  function normalize(raw: BerryPackageNode): PackageNodeRaw {
-    const existing = normalizedItems.get(raw)
-    if (existing)
-      return existing
-
+  function normalize(raw: YarnPackageNode, aliasName?: string): PackageNodeRaw {
     const locator = normalizeLocator(raw.value)
-    const filepath = installLocations.get(locator)
-    const manifest = filepath ? manifestsByFilepath.get(filepath) : undefined
     const workspace = isWorkspaceLocator(raw.value)
+    const realName = getLocatorParts(raw.value).name
+    const isAlias = !workspace && !!aliasName && aliasName !== realName
+    const filepath = resolveInstallFilepath(installLocations, locator, isAlias ? aliasName : undefined)
+    const manifest = filepath ? manifestsByFilepath.get(filepath) : undefined
 
-    let name = getLocatorParts(raw.value).name
+    let name = isAlias ? aliasName! : realName
     if (workspace) {
       if (manifest?.name) {
         name = manifest.name
@@ -241,6 +294,7 @@ export async function listPackageDependencies(
     const node: PackageNodeRaw = packages.get(spec) || {
       spec,
       name,
+      resolvedName: isAlias ? realName : undefined,
       version,
       filepath,
       dependencies: new Set(),
@@ -250,17 +304,17 @@ export async function listPackageDependencies(
     if (manifest?.private)
       node.private = true
 
-    normalizedItems.set(raw, node)
     return node
   }
 
-  const traversed = new Set<string>()
+  const visitedMinLevel = new Map<string, number>()
   function traverse(
-    raw: BerryPackageNode,
+    raw: YarnPackageNode,
     level: number,
     inheritedClusters: Iterable<string>,
+    aliasName?: string,
   ): PackageNodeRaw {
-    const node = normalize(raw)
+    const node = normalize(raw, aliasName)
     if (!node.workspace) {
       for (const cluster of inheritedClusters)
         node.clusters.add(cluster)
@@ -274,21 +328,22 @@ export async function listPackageDependencies(
     if (level >= options.depth || options.dependenciesFilter?.(node) === false)
       return node
 
-    const traversalKey = `${normalizeLocator(raw.value)}:${level}:${Array.from(inheritedClusters).sort().join(',')}`
-    if (traversed.has(traversalKey))
+    const visitKey = `${node.spec}:${Array.from(inheritedClusters).sort().join(',')}`
+    const prevLevel = visitedMinLevel.get(visitKey)
+    if (prevLevel !== undefined && level >= prevLevel)
       return node
-    traversed.add(traversalKey)
+    visitedMinLevel.set(visitKey, level)
 
     const manifest = node.filepath ? manifestsByFilepath.get(node.filepath) : undefined
     for (const dependency of raw.children.Dependencies || []) {
       const locator = normalizeLocator(dependency.locator)
-      const child = itemsByLocator.get(locator)
+      const child = lookupLocator(itemsByLocator, locator)
       if (!child)
-        throw new Error(`Failed to find dependency ${locator} of ${node.spec}`)
+        continue
 
       const dependencyName = getLocatorParts(dependency.descriptor).name
       const clusters = getDependencyClusters(!!node.workspace, manifest, dependencyName, inheritedClusters)
-      const childNode = traverse(child, level + 1, clusters)
+      const childNode = traverse(child, level + 1, clusters, dependencyName)
       node.dependencies.add(childNode.spec)
     }
 
@@ -300,7 +355,7 @@ export async function listPackageDependencies(
     throw new Error('Failed to find a Yarn workspace in `yarn info` output')
 
   for (const workspace of workspaces)
-    traverse(workspace, -1, [])
+    traverse(workspace, 0, [])
 
   return {
     root,

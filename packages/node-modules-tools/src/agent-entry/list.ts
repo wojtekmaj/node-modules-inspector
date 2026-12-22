@@ -16,5 +16,7 @@ export async function listPackageDependenciesRaw(
     return await import('../agents/npm').then(r => r.listPackageDependencies(options))
   if (manager === 'bun')
     return await import('../agents/bun').then(r => r.listPackageDependencies(options))
+  if (manager === 'yarn')
+    return await import('../agents/yarn').then(r => r.listPackageDependencies(options))
   throw new Error(`Package manager ${manager} is not yet supported`)
 }

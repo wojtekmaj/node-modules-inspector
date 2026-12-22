@@ -13,10 +13,7 @@ export default antfu({
     },
   })
   .append({
-    files: [
-      'fixtures/**/package.json',
-      'packages/node-modules-tools/test/*/fixtures/**/package.json',
-    ],
+    files: ['packages/node-modules-tools/test/*/fixtures/**/package.json'],
     rules: {
       'pnpm/json-enforce-catalog': 'off',
       'pnpm/json-valid-catalog': 'off',
