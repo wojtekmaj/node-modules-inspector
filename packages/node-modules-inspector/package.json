@@ -1,17 +1,17 @@
 {
   "name": "node-modules-inspector",
   "type": "module",
-  "version": "2.3.3",
+  "version": "2.7.0",
   "description": "A Node Modules Inspector",
   "author": "Anthony Fu <anthonyfu117@hotmail.com>",
   "license": "MIT",
   "funding": "https://github.com/sponsors/antfu",
-  "homepage": "https://github.com/antfu/node-modules-inspector#readme",
+  "homepage": "https://github.com/made-in-common/node-modules-inspector#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/antfu/node-modules-inspector.git"
+    "url": "git+https://github.com/made-in-common/node-modules-inspector.git"
   },
-  "bugs": "https://github.com/antfu/node-modules-inspector/issues",
+  "bugs": "https://github.com/made-in-common/node-modules-inspector/issues",
   "keywords": [],
   "sideEffects": false,
   "exports": {
@@ -36,27 +36,23 @@
     "start": "node ./bin.mjs",
     "prepack": "pnpm build && node scripts/copy-skills.mjs",
     "dev:prepare": "(cd src && nuxi prepare) && pnpm wc:prepare && node scripts/copy-skills.mjs",
-    "wc:prepare": "rollup -c",
-    "wc:build": "pnpm run wc:prepare && NMI_BACKEND=webcontainer ROLLDOWN_OPTIONS_VALIDATION=loose nuxi build src && unbuild",
-    "wc:dev": "pnpm run -r stub && pnpm run wc:prepare && (cd src && NMI_BACKEND=webcontainer ROLLDOWN_OPTIONS_VALIDATION=loose nuxi dev)"
+    "wc:prepare": "(cd src && nuxi prepare) && rollup -c",
+    "web:build": "pnpm run wc:prepare && NMI_BACKEND=web ROLLDOWN_OPTIONS_VALIDATION=loose nuxi build src && unbuild",
+    "web:dev": "pnpm run -r stub && pnpm run wc:prepare && (cd src && NMI_BACKEND=web ROLLDOWN_OPTIONS_VALIDATION=loose nuxi dev)"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "catalog:deps",
+    "@devframes/agentic": "catalog:deps",
+    "@devframes/service-open": "catalog:deps",
     "ansis": "catalog:deps",
     "cac": "catalog:deps",
     "devframe": "catalog:deps",
     "fast-npm-meta": "catalog:deps",
-    "get-port-please": "catalog:deps",
     "h3": "catalog:deps",
-    "launch-editor": "catalog:deps",
     "mlly": "catalog:testing",
     "node-modules-tools": "workspace:*",
-    "ohash": "catalog:deps",
-    "open": "catalog:deps",
     "p-limit": "catalog:deps",
     "pathe": "catalog:deps",
     "publint": "catalog:deps",
-    "structured-clone-es": "catalog:deps",
     "tinyglobby": "catalog:deps",
     "unconfig": "catalog:deps",
     "unstorage": "catalog:deps",
@@ -78,7 +74,6 @@
     "d3": "catalog:frontend",
     "d3-hierarchy": "catalog:frontend",
     "d3-shape": "catalog:frontend",
-    "floating-vue": "catalog:frontend",
     "fuse.js": "catalog:frontend",
     "idb-keyval": "catalog:frontend",
     "modern-screenshot": "catalog:frontend",
@@ -87,6 +82,7 @@
     "rollup": "catalog:bundling",
     "storybook": "catalog:storybook",
     "theme-vitesse": "catalog:frontend",
-    "vite-hot-client": "catalog:frontend"
+    "vite-hot-client": "catalog:frontend",
+    "vue-afloat": "catalog:frontend"
   }
 }

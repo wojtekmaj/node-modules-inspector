@@ -13,7 +13,7 @@
     by
     <a href="https://github.com/antfu" target="_blank" rel="noopener" hover="underline">Anthony Fu</a>
     <div flex-auto />
-    <a href="https://github.com/antfu/node-modules-inspector" target="_blank" rel="noopener" op-fade hover:op100>
+    <a href="https://github.com/made-in-common/node-modules-inspector" target="_blank" rel="noopener" op-fade hover:op100>
       <div i-ri-github-fill text-lg />
     </a>
   </div>

@@ -80,14 +80,13 @@ export interface SettingsOptions {
   colorizePackageSize: boolean
   showInstallSizeBadge: boolean
   showPublishTimeBadge: boolean
-  showProvenanceBadge: 'present' | 'absent' | 'none'
+  showSupplyChainBadge: 'present' | 'absent' | 'none'
   showFileComposition: boolean
   showDependencySourceBadge: 'none' | 'dev' | 'prod' | 'both'
   treatFauxAsESM: boolean
   showPublintMessages: boolean
   showMaintainerActions: boolean
   showThirdPartyServices: boolean
-  chartColoringMode: 'spectrum' | 'module'
   collapseSidepanel: boolean
   chartAnimation: boolean
   preferNpmx: boolean

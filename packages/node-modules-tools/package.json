@@ -1,22 +1,23 @@
 {
   "name": "node-modules-tools",
   "type": "module",
-  "version": "2.3.3",
+  "version": "2.7.0",
   "description": "Tools for inspecting node_modules",
   "author": "Anthony Fu <anthonyfu117@hotmail.com>",
   "license": "MIT",
   "funding": "https://github.com/sponsors/antfu",
-  "homepage": "https://github.com/antfu/node-modules-inspector#readme",
+  "homepage": "https://github.com/made-in-common/node-modules-inspector#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/antfu/node-modules-inspector.git",
+    "url": "git+https://github.com/made-in-common/node-modules-inspector.git",
     "directory": "packages/node-modules-tools"
   },
-  "bugs": "https://github.com/antfu/node-modules-inspector/issues",
+  "bugs": "https://github.com/made-in-common/node-modules-inspector/issues",
   "keywords": [],
   "sideEffects": false,
   "exports": {
     ".": "./dist/index.mjs",
+    "./registry": "./dist/registry.mjs",
     "./utils": "./dist/utils.mjs",
     "./constants": "./dist/constants.mjs"
   },

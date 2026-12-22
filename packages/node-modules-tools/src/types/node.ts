@@ -5,8 +5,8 @@ import type { PackageInstallSizeInfo } from './size'
 
 export type { PackageJson, PublintMessage }
 
-export type PackageModuleTypeSimple = 'cjs' | 'esm'
-export type PackageModuleType = 'cjs' | 'esm' | 'dual' | 'faux' | 'dts' | 'unknown'
+export type PackageModuleTypeSimple = 'cjs' | 'esm' | 'other'
+export type PackageModuleType = 'cjs' | 'esm' | 'dual' | 'faux' | 'dts' | 'bin' | 'unknown'
 
 export interface PackageNodeRaw {
   /** Package Name */
@@ -16,9 +16,23 @@ export interface PackageNodeRaw {
   /** Combined name and version using `@` */
   spec: string
   /** Absolute file path of the package */
-  filepath?: string
+  filepath: string
+  /**
+   * Real package name from package.json metadata.
+   * Differs from `name` when the package is installed via `npm:` alias.
+   * Used for npm registry lookups and external links.
+   */
+  resolvedName?: string
   /** Direct dependencies of this package */
   dependencies: Set<string>
+  /**
+   * Direct dependencies of this package that are satisfied via a
+   * `peerDependencies` requirement. This is a subset of {@link dependencies}
+   * (the specs are also present there so graph reachability is unaffected);
+   * it only marks which edges originate from a peer relationship, e.g. so the
+   * graph can render them differently.
+   */
+  peerDependencies?: Set<string>
 
   /** Is this package from local workspace */
   workspace?: boolean
@@ -40,6 +54,13 @@ export interface PackageNodeBase extends PackageNodeRaw {
   dependents: Set<string>
   /** The lowest depth of this package */
   depth: number
+  /**
+   * True when this package is unreachable from any workspace root via
+   * `dependencies` edges (peer-only edges don't count). Its `depth` is
+   * reset to `1`, as if it were a direct child of the workspace, so it
+   * still surfaces in depth-based views instead of vanishing.
+   */
+  orphaned?: boolean
   /** The shallowest dependent of this package */
   shallowestDependent: Set<string> | undefined
   /** All nested dependencies of this package */
@@ -76,7 +97,15 @@ export type AuditLevelString = 'low' | 'moderate' | 'high' | 'critical'
 export interface NpmMeta {
   publishedAt: number
   deprecated?: string
-  provenance?: 'trustedPublisher' | boolean
+  provenance?: boolean
+  trustedPublisher?: boolean
+  staged?: boolean
+  /**
+   * Count (0-3) of supply-chain signals this package carries (provenance,
+   * trusted publisher, staged publish). Computed server-side and attached
+   * on top of the raw signals, never persisted to the npm meta cache.
+   */
+  supplyChainScore?: number
   vulnerability?: {
     level: AuditLevelString
     title: string

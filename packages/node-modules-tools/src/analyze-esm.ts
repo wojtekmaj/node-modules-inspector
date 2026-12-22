@@ -31,6 +31,8 @@ function analyzeExports(exports: unknown, depth = 0): ExportsAnalysis {
       result.hasImport = true
     else if (exports.endsWith('.cjs') || exports.endsWith('.cts'))
       result.hasRequire = true
+    else if (exports.endsWith('.node'))
+      return { hasImport: false, hasRequire: false, hasModule: false }
     return result
   }
 
@@ -67,9 +69,16 @@ export function analyzePackageModuleType(pkgJson: PackageJson): PackageModuleTyp
   if (pkgJson.name?.startsWith('@types/'))
     return 'dts'
 
+  // Ensure main is a string (can be false in some packages)
+  const main = typeof pkgJson.main === 'string' ? pkgJson.main : undefined
+
+  // Native binary packages (e.g. @oxc-parser/binding-linux-x64-gnu)
+  if (main?.endsWith('.node'))
+    return 'bin'
+
   const hasExports = pkgJson.exports != null
   const hasModule = !!pkgJson.module
-  const hasMain = !!pkgJson.main
+  const hasMain = !!main
   const isTypeModule = pkgJson.type === 'module'
 
   // Check exports field for module format indicators
@@ -97,15 +106,15 @@ export function analyzePackageModuleType(pkgJson: PackageJson): PackageModuleTyp
 
   // Legacy detection (no exports or exports without clear conditions)
   if (hasModule && hasMain) {
-    const mainIsCJS = pkgJson.main?.endsWith('.cjs')
-      || (pkgJson.main?.endsWith('.js') && !isTypeModule)
+    const mainIsCJS = main?.endsWith('.cjs')
+      || (main?.endsWith('.js') && !isTypeModule)
     return mainIsCJS ? 'faux' : 'esm'
   }
 
   if (hasModule)
     return 'faux'
 
-  if (isTypeModule || (hasMain && pkgJson.main?.endsWith('.mjs')))
+  if (isTypeModule || (hasMain && main?.endsWith('.mjs')))
     return 'esm'
 
   if (hasMain)
@@ -115,5 +124,16 @@ export function analyzePackageModuleType(pkgJson: PackageJson): PackageModuleTyp
   if (pkgJson.types || pkgJson.typings)
     return 'dts'
 
-  return 'cjs'
+  if (pkgJson.os || pkgJson.cpu)
+    return 'bin'
+
+  if (pkgJson.type === 'commonjs')
+    return 'cjs'
+
+  // No exports/main/module/type at all: Node resolves the implicit
+  // `./index.js` entry as CommonJS
+  if (!hasExports && !hasMain)
+    return 'cjs'
+
+  return 'unknown'
 }

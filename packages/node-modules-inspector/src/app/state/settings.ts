@@ -1,4 +1,4 @@
-import type { SettingsOptions } from '../../shared/types'
+import type { SettingsOptions } from '#shared/types'
 import { useLocalStorage } from '@vueuse/core'
 
 export const SETTINGS_DEFAULT: SettingsOptions = {
@@ -11,14 +11,13 @@ export const SETTINGS_DEFAULT: SettingsOptions = {
   colorizePackageSize: true,
   showInstallSizeBadge: true,
   showPublishTimeBadge: false,
-  showProvenanceBadge: 'present',
+  showSupplyChainBadge: 'present',
   showFileComposition: false,
   showDependencySourceBadge: 'dev',
   showPublintMessages: false,
   showMaintainerActions: false,
   showThirdPartyServices: false,
   treatFauxAsESM: false,
-  chartColoringMode: 'spectrum',
   collapseSidepanel: false,
   chartAnimation: true,
   preferNpmx: true,

@@ -1,14 +1,18 @@
 <script setup lang="ts">
 import type { PackageNode } from 'node-modules-tools'
+import DisplayNumberBadge from '@antfu/design/components/Display/DisplayNumberBadge.vue'
 import { computed, nextTick } from 'vue'
 import { useRouter } from '#app/composables/router'
-import { DisplayDateBadge } from '#components'
 import { selectedNode } from '../../state/current'
 import { rawPayload } from '../../state/data'
 import { filters } from '../../state/filters'
 import { payloads } from '../../state/payload'
 import { settings } from '../../state/settings'
 import { compareSemver } from '../../utils/semver'
+import DisplayDateBadge from '../display/DateBadge.vue'
+import DisplayModuleType from '../display/ModuleType'
+import UiEmptyState from '../ui/EmptyState.vue'
+import UiSubTitle from '../ui/SubTitle.vue'
 
 const router = useRouter()
 
@@ -36,9 +40,9 @@ function showGraph(pkgs: PackageNode[]) {
       Multi-Versions Packages
       <DisplayNumberBadge :value="sorted.length" />
     </UiSubTitle>
-    <!-- Bun does not provide a `bun dedupe` command yet: https://github.com/oven-sh/bun/issues/1343 -->
+    <!-- Hide when package manager is unknown (npm-registry) -->
     <div
-      v-if="rawPayload?.packageManager !== 'bun'"
+      v-if="rawPayload?.packageManager && rawPayload.packageManager !== 'npm-registry'"
       badge-color-primary
       flex="~ gap-2 items-center"
       rounded-lg p2 my2 px3
@@ -46,7 +50,7 @@ function showGraph(pkgs: PackageNode[]) {
       <div i-ph-lightbulb-duotone flex-none />
       <span>
         Run
-        <code color-active bg-primary:10 rounded px1 py0.5>{{ rawPayload?.packageManager }} dedupe</code>
+        <code color-active bg-primary:10 rounded px1 py0.5>{{ rawPayload.packageManager }} dedupe</code>
         to de-duplicate packages that satisfies with the ranges
       </span>
     </div>

@@ -3,6 +3,7 @@ import type { PackageModuleType, PackageNode } from 'node-modules-tools'
 import { computed } from 'vue'
 import { payloads } from '../../state/payload'
 import { getModuleTypeCounts, MODULE_TYPES_COLOR_BADGE } from '../../utils/module-type'
+import UiPercentage from './Percentage.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -10,6 +11,7 @@ const props = withDefaults(
     packages?: PackageNode[]
     flat?: boolean
     rounded?: boolean
+    ignores?: PackageModuleType[]
   }>(),
   {
     flat: false,
@@ -29,6 +31,7 @@ const nodes = computed(() => {
 
   return (Object.entries(getModuleTypeCounts(pkgs)) as [PackageModuleType, number][])
     .filter(([_, c]) => c > 0)
+    .filter(([type, _]) => !props.ignores?.includes(type))
     .map(([type, c]) => ({
       value: c,
       name: type.toUpperCase(),

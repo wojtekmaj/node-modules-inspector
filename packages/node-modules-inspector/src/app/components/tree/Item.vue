@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import type { PackageNode } from 'node-modules-tools'
 import { selectedNode } from '../../state/current'
+import DisplayModuleType from '../display/ModuleType'
+import DisplayPackageSpec from '../display/PackageSpec.vue'
+import DisplaySourceTypeBadge from '../display/SourceTypeBadge.vue'
 
 withDefaults(
   defineProps<{
@@ -26,9 +29,7 @@ withDefaults(
     <slot name="before" />
     <DisplayModuleType v-if="showModuleType" :pkg />
     <DisplaySourceTypeBadge v-if="showSourceType" :pkg />
-    <DisplayPackageSpec :pkg>
-      <DisplayProvenanceBadge :pkg class="translate-x-1 translate-y-0.55" />
-    </DisplayPackageSpec>
+    <DisplayPackageSpec :pkg show-supply-chain />
     <slot name="after" />
   </button>
 </template>
