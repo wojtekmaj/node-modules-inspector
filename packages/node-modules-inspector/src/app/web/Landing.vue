@@ -319,7 +319,7 @@ async function runSandbox(deps: Record<string, string>) {
             Paste or drop a package.json to inspect a whole project.
           </div>
           <div>
-            <span op35>Or run in your local project with</span> <a href="https://github.com/antfu/node-modules-inspector" target="_blank"><code badge-color-gray important-bg-gray:3 font-mono px2 py1 rounded>pnpx <span text-primary:90>node-modules-inspector</span></code></a>
+            <span op35>Or run in your local project with</span> <a href="https://github.com/made-in-common/node-modules-inspector" target="_blank"><code badge-color-gray important-bg-gray:3 font-mono px2 py1 rounded>pnpx <span text-primary:90>node-modules-inspector</span></code></a>
           </div>
           <div>
             <span op35>Or see a static build demo at </span><a href="https://everything.antfu.dev" target="_blank" op-fade hover="op100 underline text-primary">everything.antfu.dev</a>

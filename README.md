@@ -143,7 +143,7 @@ Input/output JSON Schemas are auto-derived from the underlying valibot definitio
 [npm-downloads-href]: https://npmjs.com/package/node-modules-inspector
 [bundle-src]: https://img.shields.io/bundlephobia/minzip/node-modules-inspector?style=flat&colorA=080f12&colorB=1fa669&label=minzip
 [bundle-href]: https://bundlephobia.com/result?p=node-modules-inspector
-[license-src]: https://img.shields.io/github/license/antfu/node-modules-inspector.svg?style=flat&colorA=080f12&colorB=1fa669
-[license-href]: https://github.com/antfu/node-modules-inspector/blob/main/LICENSE
+[license-src]: https://img.shields.io/github/license/made-in-common/node-modules-inspector.svg?style=flat&colorA=080f12&colorB=1fa669
+[license-href]: https://github.com/made-in-common/node-modules-inspector/blob/main/LICENSE
 [jsdocs-src]: https://img.shields.io/badge/jsdocs-reference-080f12?style=flat&colorA=080f12&colorB=1fa669
 [jsdocs-href]: https://www.jsdocs.io/package/node-modules-inspector
