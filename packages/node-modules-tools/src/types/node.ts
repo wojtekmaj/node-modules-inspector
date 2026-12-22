@@ -90,6 +90,14 @@ export interface PackageNode extends PackageNodeBase {
     license?: ParsedLicense
     /** Parsed funding entries with avatars when known */
     fundings?: ParsedFunding[]
+    /**
+     * Normalized `sideEffects` field from package.json.
+     * - `false`: no side effects (including `sideEffects: []`; safe to tree-shake)
+     * - `string[]`: non-empty list of file globs that have side effects (other files are tree-shakeable)
+     * - `true`: explicitly declared to have side effects
+     * - `undefined`: not declared in package.json (bundlers assume side effects by default)
+     */
+    sideEffects?: boolean | string[]
   }
 }
 export type AuditLevelString = 'low' | 'moderate' | 'high' | 'critical'

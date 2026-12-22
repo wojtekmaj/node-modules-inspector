@@ -43,6 +43,13 @@ const showConfigDialog = ref(false)
           :titles="['Present', 'Absent', 'None']"
         />
       </OptionItem>
+      <OptionItem title="Side effects badge" description="Show package sideEffects indicator for tree-shaking">
+        <OptionSelectGroup
+          v-model="settings.showSideEffectsBadge"
+          :options="['free', 'present', 'all', 'none']"
+          :titles="['Free', 'Present', 'All', 'None']"
+        />
+      </OptionItem>
       <OptionItem :div="true" title="Colorize size badge" description="Colorize package size badge">
         <FormCheckbox v-model="settings.colorizePackageSize" />
       </OptionItem>

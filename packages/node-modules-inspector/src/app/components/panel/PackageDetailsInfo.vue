@@ -15,6 +15,7 @@ import DisplayDateBadge from '../display/DateBadge.vue'
 import DisplayModuleType from '../display/ModuleType'
 import DisplayNodeVersionRange from '../display/NodeVersionRange.vue'
 import DisplayPackageName from '../display/PackageName.vue'
+import DisplaySideEffectsBadge from '../display/SideEffectsBadge.vue'
 import DisplaySourceTypeBadge from '../display/SourceTypeBadge.vue'
 import DisplaySupplyChainBadge from '../display/SupplyChainBadge.vue'
 import DisplayVersionWithUpdates from '../display/VersionWithUpdates.vue'
@@ -85,6 +86,7 @@ function showDuplicatedGraph(pkgs: PackageNode[]) {
         Orphaned
       </div>
       <DisplaySourceTypeBadge :pkg mode="both" />
+      <DisplaySideEffectsBadge :pkg :badge="true" :force="true" />
       <VMenu v-if="duplicated" font-mono>
         <div pl2 pr1 rounded bg-rose:10 text-rose text-sm flex="~ items-center gap-1">
           {{ duplicated.length }} versions

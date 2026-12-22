@@ -637,7 +637,7 @@ onUnmounted(() => {
     }"
   >
     <div flex="~ gap-1 items-center">
-      <DisplayPackageSpec :pkg="nodeHover.meta" :show-supply-chain="true" text-base />
+      <DisplayPackageSpec :pkg="nodeHover.meta" :show-supply-chain="true" :show-side-effects="true" text-base />
       <DisplayModuleType :pkg="nodeHover.meta" />
     </div>
     <div flex="~ gap-1 items-center">

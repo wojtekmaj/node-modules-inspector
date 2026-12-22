@@ -12,7 +12,7 @@ Visualize your node_modules, inspect dependencies, and more.
 
 ## Quick Start
 
-Try it by running the matching command under your `pnpm`/`npm`/`bun`/Yarn Berry project.
+Try it by running the matching command under your `pnpm`/`npm`/`bun`/`aube`/`nub`/Yarn Berry project.
 
 ```bash
 pnpx node-modules-inspector
@@ -27,7 +27,7 @@ bunx node-modules-inspector
 yarn dlx node-modules-inspector
 ```
 
-> Currently supports `pnpm`, `npm`, `bun`, and Yarn Berry projects using the `node-modules` linker. Yarn Plug'n'Play isn't supported because the inspector needs a physical `node_modules` tree to analyze package files and install sizes. To use Yarn Berry, set `nodeLinker: node-modules` in `.yarnrc.yml` and run `yarn install` first.
+> Currently supports `pnpm`, `npm`, `bun`, `aube`, `nub`, and Yarn Berry projects using the `node-modules` linker. Yarn Plug'n'Play isn't supported because the inspector needs a physical `node_modules` tree to analyze package files and install sizes. To use Yarn Berry, set `nodeLinker: node-modules` in `.yarnrc.yml` and run `yarn install` first.
 
 ### Online Version
 
