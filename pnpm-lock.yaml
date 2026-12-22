@@ -598,9 +598,6 @@ importers:
       h3:
         specifier: catalog:deps
         version: 2.0.1-rc.32(crossws@0.4.12(srvx@1.0.4))(ocache@0.3.0)
-      mlly:
-        specifier: catalog:testing
-        version: 1.8.2
       node-modules-tools:
         specifier: workspace:*
         version: link:../node-modules-tools
@@ -741,6 +738,9 @@ importers:
       '@types/stream-json':
         specifier: catalog:types
         version: 1.7.8
+      mlly:
+        specifier: catalog:testing
+        version: 1.8.2
       stream-json:
         specifier: catalog:deps
         version: 3.6.0
